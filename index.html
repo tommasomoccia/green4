@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Monitor</title>
+<link rel="icon" href="https://logo-icons.com/cdn/shop/files/370-logo-1712247273.814color-6A994E.svg?v=1712759881&width=416" type="image/svg+xml">
+<style>
+/* ==========================================
+RESET & VARIABILI GLOBALI
+========================================== */
+:root {
+--bg-color: #f7fbf9;
+--text-color: #1a2b22;
+--text-muted: #4a6355;
+--border-color: #f7fbf9;
+--header-bg: rgba(247, 251, 249, 0.75);
+--nav-hover: rgba(16, 185, 129, 0.1);
+--accent-color: #10b981;
+--accent-hover: #059669;
+--card-bg: #ffffff;
+--shadow-color: rgba(16, 185, 129, 0.08);
+--header-shadow: rgba(0, 0, 0, 0.05);
+--header-height: 85px;
+--hero-overlay: rgba(247, 251, 249, 0.85);
+}
+
+[data-theme="dark"] {
+--bg-color: #0b110e;
+--text-color: #e2e8f0;
+--text-muted: #94a3b8;
+--border-color: #0b110e;
+--header-bg: rgba(11, 17, 14, 0.75);
+--nav-hover: rgba(52, 211, 153, 0.15);
+--accent-color: #34d399;
+--accent-hover: #10b981;
+--card-bg: #131e18;
+--shadow-color: rgba(0, 0, 0, 0.5);
+--header-shadow: rgba(0, 0, 0, 0.3);
+--hero-overlay: rgba(11, 17, 14, 0.85);
+}
+
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+}
+
+html {
+font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+line-height: 1.6;
+color: var(--text-color);
+background-color: var(--bg-color);
+scroll-behavior: smooth;
+transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* ==========================================
+TIPOGRAFIA & ELEMENTI BASE
+========================================== */
+h1, h2, h3, h4 {
+font-weight: 700;
+margin-bottom: 1rem;
+line-height: 1.2;
+letter-spacing: -0.02em;
+}
+
+h1 {
+font-size: clamp(2.5rem, 8vw, 5.5rem);
+color: var(--text-color);
+position: relative;
+z-index: 2;
+}
+
+h2 {
+font-size: clamp(1.8rem, 4vw, 2.5rem);
+position: relative;
+display: inline-block;
+margin-bottom: 2rem;
+}
+
+h3 {
+font-size: clamp(1.2rem, 3vw, 1.4rem);
+margin-bottom: 0.5rem;
+}
+
+p {
+margin-bottom: 1.2rem;
+color: var(--text-muted);
+font-size: clamp(1rem, 2vw, 1.15rem);
+transition: color 0.3s ease;
+}
+
+/* ==========================================
+COMPONENTI UI
+========================================== */
+.btn {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+background-color: var(--accent-color);
+color: #ffffff !important;
+width: 180px;
+height: 48px;
+padding: 0;
+border-radius: 30px;
+font-weight: 600;
+font-size: 1rem;
+letter-spacing: 0.5px;
+border: none;
+cursor: pointer;
+transition: all 0.3s ease;
+box-shadow: 0 4px 14px var(--shadow-color);
+text-decoration: none;
+margin-top: 1rem;
+}
+
+.btn:hover {
+background-color: var(--accent-hover);
+box-shadow: 0 6px 20px var(--shadow-color);
+}
+
+/* --- PULSANTE PREMIUM (SCARICA ORA) --- */
+.btn-premium {
+position: relative;
+border: 1px solid rgba(255, 255, 255, 0.3) !important;
+overflow: hidden;
+z-index: 1;
+}
+
+.btn-premium::after {
+content: '';
+position: absolute;
+top: 0;
+left: -100%;
+width: 60%;
+height: 100%;
+background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%);
+transform: skewX(-20deg);
+animation: chrome-shine 2.2s infinite ease-in-out;
+pointer-events: none;
+z-index: 2;
+}
+
+@keyframes chrome-shine {
+0% { left: -100%; }
+40% { left: 200%; }
+100% { left: 200%; }
+}
+
+/* ==========================================
+HEADER FIXED & DINAMICO
+========================================== */
+header {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: var(--header-height);
+background-color: var(--header-bg);
+backdrop-filter: blur(24px);
+-webkit-backdrop-filter: blur(24px);
+border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+z-index: 1000;
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 0 5%;
+gap: 1rem;
+opacity: 0;
+pointer-events: none;
+transition: opacity 0.4s ease-in-out, background-color 0.3s ease, box-shadow 0.4s ease;
+}
+
+header.is-visible {
+opacity: 1;
+pointer-events: auto;
+box-shadow: 0 4px 30px var(--header-shadow);
+}
+
+/* Ripartizione flessibile proporzionale (evita che i bottoni vengano spinti fuori) */
+.logo {
+flex: 1 1 0%;
+font-size: clamp(1.2rem, 3vw, 1.4rem);
+font-weight: 800;
+letter-spacing: -0.5px;
+display: flex;
+align-items: center;
+justify-content: flex-start;
+gap: 12px;
+color: var(--text-color);
+cursor: pointer;
+white-space: nowrap;
+}
+
+.logo img {
+width: 42px;
+height: 42px;
+border-radius: 10px;
+object-fit: cover;
+box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+flex-shrink: 0;
+}
+
+nav {
+flex: 0 0 auto;
+display: flex;
+justify-content: center;
+align-items: center;
+}
+
+nav ul {
+display: flex;
+list-style: none;
+gap: 0.5rem;
+align-items: center;
+justify-content: center;
+}
+
+nav a {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+font-weight: 600;
+font-size: 0.95rem;
+color: var(--text-color);
+text-decoration: none;
+padding: 0.6rem 1rem;
+border-radius: 10px;
+white-space: nowrap;
+transition: all 0.3s ease;
+}
+
+nav a:hover, nav a:active {
+background-color: var(--nav-hover);
+color: var(--accent-color);
+}
+
+.header-controls {
+flex: 1 1 0%;
+display: flex;
+align-items: center;
+justify-content: flex-end;
+gap: 1.2rem;
+}
+
+.header-cta {
+margin: 0 !important;
+}
+
+.mobile-only-cta {
+display: none;
+}
+
+.theme-btn, .hamburger {
+background: rgba(128, 128, 128, 0.05);
+border: 1px solid rgba(128, 128, 128, 0.1);
+cursor: pointer;
+width: 42px;
+height: 42px;
+color: var(--text-color);
+border-radius: 12px;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: all 0.3s ease;
+}
+
+.theme-btn:hover, .hamburger:hover {
+background: var(--nav-hover);
+color: var(--accent-color);
+border-color: transparent;
+}
+
+.hamburger {
+display: none;
+}
+
+.hamburger svg line {
+transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+}
+
+.line-top { transform-origin: 12px 6px; }
+.line-mid { transform-origin: 12px 12px; }
+.line-bot { transform-origin: 12px 18px; }
+
+.hamburger.open .line-top { transform: translate(0, 6px) rotate(45deg); }
+.hamburger.open .line-mid { opacity: 0; transform: scaleX(0); }
+.hamburger.open .line-bot { transform: translate(0, -6px) rotate(-45deg); }
+
+/* ==========================================
+HERO SECTION
+========================================== */
+.hero-wrapper {
+position: relative;
+width: 100%;
+min-height: 100vh;
+background-color: var(--bg-color); /* Imposta il colore di base invece dell'immagine */
+}
+
+/* Rimossa la pseudo-classe ::before che creava il gradiente sopra l'immagine di sfondo */
+
+.hero-screen {
+position: relative;
+z-index: 2;
+min-height: 100vh;
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 0 5%;
+max-width: 1400px;
+margin: 0 auto;
+}
+
+.hero-text {
+flex: 1;
+padding-right: 2rem;
+}
+
+.hero-text p {
+font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+max-width: 600px;
+color: var(--text-color);
+}
+
+.hero-visual {
+flex: 1;
+display: flex;
+justify-content: flex-end;
+align-items: center;
+}
+
+.hero-visual img {
+width: 100%;
+max-width: 450px;
+height: auto;
+object-fit: contain;
+}
+
+/* ==========================================
+SEZIONE INTRO / OUTRO (Piccola e Centrata)
+========================================== */
+.intro-outro-section {
+padding: 12rem 5% 10rem;
+display: flex;
+flex-direction: column;
+align-items: center;
+text-align: center;
+max-width: 800px;
+margin: 0 auto;
+}
+
+.intro-outro-section img {
+width: 60px;
+height: 60px;
+margin-bottom: 1.5rem;
+border-radius: 12px;
+box-shadow: 0 8px 20px var(--shadow-color);
+}
+
+.intro-outro-section h3 {
+font-size: clamp(1.4rem, 3vw, 1.8rem);
+margin-bottom: 1rem;
+color: var(--text-color);
+}
+
+.intro-outro-section p {
+font-size: clamp(1rem, 2vw, 1.15rem);
+line-height: 1.8;
+}
+
+/* ==========================================
+CARDS SECTION (Metriche)
+========================================== */
+.cards-section {
+padding: 6rem 5% 10rem;
+max-width: 1400px;
+margin: 0 auto;
+}
+
+.cards-section-header {
+text-align: center;
+margin-bottom: 6rem;
+}
+
+.cards-grid {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 2.5rem;
+}
+
+.card {
+background-color: var(--card-bg);
+border: 1px solid var(--border-color);
+border-radius: 20px;
+overflow: hidden;
+box-shadow: 0 10px 30px var(--shadow-color);
+display: flex;
+flex-direction: column;
+}
+
+.card-img {
+width: 100%;
+height: 220px;
+object-fit: contain;
+padding: 2.5rem;
+background-color: var(--bg-color);
+border-bottom: 1px solid var(--border-color);
+}
+
+.card-content {
+padding: 2rem;
+display: flex;
+flex-direction: column;
+flex-grow: 1;
+}
+
+.card-content p {
+font-size: 1rem;
+flex-grow: 1;
+margin-bottom: 1.5rem;
+}
+
+.card .btn {
+width: 100%;
+max-width: 180px; 
+margin-left: auto;
+margin-right: auto;
+margin-top: auto;
+}
+
+/* ==========================================
+SEZIONE CAROSELLO SPLIT
+========================================== */
+.split-carousel-section {
+padding: 10rem 5%;
+background-color: var(--bg-color); 
+border-top: 1px solid var(--border-color);
+border-bottom: 1px solid var(--border-color);
+}
+
+.split-container {
+max-width: 1300px;
+margin: 0 auto;
+display: flex;
+align-items: center;
+gap: 8rem;
+}
+
+.split-content {
+flex: 1;
+display: flex;
+flex-direction: column;
+justify-content: center;
+}
+
+.split-content h2 {
+font-size: clamp(2rem, 4vw, 2.8rem);
+margin-bottom: 1.2rem;
+line-height: 1.15;
+}
+
+.split-content p {
+font-size: 1.15rem;
+margin-bottom: 2rem;
+}
+
+.split-visual {
+flex: 1;
+position: relative;
+width: 100%;
+aspect-ratio: 4/3;
+border-radius: 16px;
+overflow: hidden;
+box-shadow: 0 20px 40px var(--shadow-color);
+background-color: var(--bg-color);
+border: 1px solid var(--border-color);
+}
+
+.carousel-track {
+position: relative;
+width: 100%;
+height: 100%;
+}
+
+.carousel-slide {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+opacity: 0;
+visibility: hidden;
+transition: opacity 0.5s ease-in-out, visibility 0.5s ease-in-out;
+}
+
+.carousel-slide.active {
+opacity: 1;
+visibility: visible;
+z-index: 2;
+}
+
+.carousel-slide img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+}
+
+.carousel-btn {
+position: absolute;
+top: 50%;
+transform: translateY(-50%);
+width: 44px;
+height: 44px;
+background-color: rgba(255, 255, 255, 0.9);
+border: 1px solid rgba(0, 0, 0, 0.1);
+border-radius: 50%;
+display: flex;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+z-index: 10;
+box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+color: #111;
+transition: all 0.2s ease;
+}
+
+[data-theme="dark"] .carousel-btn {
+background-color: rgba(30, 41, 37, 0.9);
+color: #fff;
+border-color: rgba(255, 255, 255, 0.1);
+}
+
+.carousel-btn:hover {
+background-color: var(--accent-color);
+color: white;
+transform: translateY(-50%);
+}
+
+.carousel-btn.prev { left: 1rem; }
+.carousel-btn.next { right: 1rem; }
+
+.carousel-dots {
+position: absolute;
+bottom: 1.5rem;
+left: 50%;
+transform: translateX(-50%);
+display: flex;
+gap: 8px;
+z-index: 10;
+background: rgba(0,0,0,0.3);
+padding: 6px 12px;
+border-radius: 20px;
+backdrop-filter: blur(4px);
+}
+
+.carousel-dot {
+width: 8px;
+height: 8px;
+border-radius: 50%;
+background-color: rgba(255, 255, 255, 0.5);
+cursor: pointer;
+transition: all 0.3s ease;
+}
+
+.carousel-dot.active {
+background-color: #ffffff;
+transform: scale(1.2);
+}
+
+/* ==========================================
+PROJECT SECTION
+========================================== */
+.project-section {
+padding: 10rem 5%;
+}
+
+.project-container {
+max-width: 1400px;
+margin: 0 auto;
+display: flex;
+flex-direction: column;
+gap: 6rem;
+}
+
+.project-header-row {
+display: flex;
+align-items: center;
+gap: 8rem;
+}
+
+.project-content {
+flex: 1;
+}
+
+.project-hero-image {
+flex: 1;
+}
+
+.project-hero-image img {
+width: 100%;
+border-radius: 20px;
+box-shadow: 0 10px 30px var(--shadow-color);
+object-fit: cover;
+}
+
+.feature-list {
+margin-top: 2rem;
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 2rem;
+}
+
+.feature-item {
+background-color: var(--card-bg);
+padding: 0;
+border-radius: 16px;
+border: 1px solid var(--border-color);
+overflow: hidden;
+display: flex;
+flex-direction: column;
+}
+
+.feature-item-content {
+padding: 1.5rem;
+flex-grow: 1;
+}
+
+.feature-item-image {
+width: 100%;
+height: 180px;
+object-fit: cover;
+border-top: 1px solid var(--border-color);
+}
+
+.feature-item h4 {
+color: var(--accent-color);
+margin-bottom: 0.5rem;
+font-size: 1.15rem;
+}
+
+.feature-item p {
+font-size: 0.95rem;
+margin-bottom: 0;
+line-height: 1.5;
+}
+
+.download-cta {
+margin-top: 2rem;
+text-align: center;
+background-color: var(--card-bg);
+padding: 2.5rem;
+border-radius: 20px;
+border: 2px dashed var(--accent-color);
+display: flex;
+flex-direction: column;
+align-items: center;
+}
+
+/* ==========================================
+DETAIL VIEW
+========================================== */
+#detail-view {
+display: none;
+padding: 6rem 5% 4rem;
+max-width: 900px;
+margin: 0 auto;
+min-height: 80vh;
+}
+
+.back-link {
+display: inline-flex;
+align-items: center;
+gap: 8px;
+color: var(--accent-color);
+font-weight: 600;
+margin-bottom: 2rem;
+cursor: pointer;
+}
+
+.detail-header {
+margin-bottom: 3rem;
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+}
+
+.detail-image {
+width: 100px;
+height: 100px;
+margin-bottom: 1.5rem;
+display: block;
+}
+
+.detail-body {
+font-size: clamp(1rem, 2.5vw, 1.2rem);
+line-height: 1.8;
+}
+
+.detail-body ul {
+margin: 2rem 0;
+padding-left: 1.5rem;
+}
+
+.detail-body li {
+margin-bottom: 1rem;
+}
+
+.content-img {
+width: 100%;
+max-height: 400px;
+object-fit: cover;
+border-radius: 12px;
+margin: 2rem 0;
+box-shadow: 0 4px 15px var(--shadow-color);
+}
+
+/* ==========================================
+MICRO-BANNER EXTENSION
+========================================== */
+.micro-banner {
+position: fixed;
+bottom: 2rem;
+left: 2rem;
+width: 340px;
+background-color: var(--card-bg);
+border: 2px solid var(--accent-color);
+border-radius: 16px;
+padding: 1.8rem 1.5rem 1.5rem 1.5rem;
+box-shadow: 0 15px 40px var(--shadow-color);
+z-index: 9999;
+opacity: 0;
+visibility: hidden;
+transform: translateY(30px);
+transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+box-shadow 0.3s ease;
+text-align: center;
+}
+
+.micro-banner.visible {
+opacity: 1;
+visibility: visible;
+transform: translateY(0);
+}
+
+.close-banner {
+position: absolute;
+top: 8px;
+right: 8px;
+background: transparent;
+border: none;
+color: var(--text-color); 
+font-size: 1.8rem; 
+width: 36px; 
+height: 36px;
+display: flex;
+align-items: center;
+justify-content: center;
+border-radius: 50%;
+cursor: pointer;
+line-height: 1;
+transition: all 0.2s ease;
+}
+
+.close-banner:hover {
+background-color: var(--nav-hover); 
+color: var(--accent-color);
+}
+
+.banner-content p {
+font-size: 1rem;
+margin-bottom: 0.5rem;
+color: var(--text-color);
+font-weight: 600;
+line-height: 1.4;
+}
+
+.banner-content p:last-of-type {
+margin-bottom: 0;
+font-weight: 400;
+font-size: 0.95rem;
+color: var(--text-muted);
+}
+
+.micro-banner .btn {
+margin-top: 1.2rem;
+width: 100%;
+max-width: 180px; 
+}
+
+/* ==========================================
+FOOTER
+========================================== */
+footer {
+background-color: var(--bg-color);
+border-top: 1px solid var(--border-color);
+padding: 3rem 5%;
+text-align: center;
+}
+
+/* ==========================================
+RESPONSIVE (Aumentato breakpoint a 1150px per sicurezza estrema)
+========================================== */
+@media (max-width: 1150px) {
+.logo { flex: 1 1 auto; }
+.header-controls { flex: 0 0 auto; } /* Il tasto dark e hamburger stanno a destra */
+
+.intro-outro-section { padding: 8rem 5% 5rem; }
+.cards-section { padding: 4rem 5% 6rem; }
+.split-carousel-section { padding: 6rem 5%; }
+.project-section { padding: 6rem 5%; }
+
+.hero-screen {
+flex-direction: column;
+justify-content: center;
+text-align: center;
+padding-top: calc(var(--header-height) + 2rem);
+}
+.hero-text {
+padding-right: 0;
+margin-bottom: 1rem;
+}
+.hero-text p {
+margin: 0 auto;
+}
+.hero-visual {
+justify-content: center;
+width: 100%;
+}
+.project-header-row {
+flex-direction: column;
+gap: 3rem;
+}
+.cards-grid {
+grid-template-columns: repeat(2, 1fr);
+}
+.card:last-child {
+grid-column: 1 / -1;
+width: calc(50% - 1.25rem);
+justify-self: center;
+}
+.split-container {
+gap: 3rem;
+}
+
+/* --- LOGICA NAVBAR MOBILE --- */
+.hamburger {
+display: flex;
+}
+
+.header-cta.desktop-only {
+display: none !important;
+}
+
+nav {
+position: absolute;
+top: 100%;
+left: 0;
+width: 100%;
+background-color: var(--bg-color);
+border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+padding: 1.5rem 5% 2rem;
+flex-direction: column;
+box-shadow: 0 15px 35px var(--shadow-color);
+opacity: 0;
+visibility: hidden;
+transform: translateY(-10px);
+transition: all 0.3s ease;
+}
+
+nav.active {
+opacity: 1;
+visibility: visible;
+transform: translateY(0);
+}
+
+nav ul {
+flex-direction: column;
+width: 100%;
+gap: 0.5rem;
+align-items: center;
+justify-content: center;
+}
+
+nav a {
+display: flex;
+width: 100%;
+justify-content: center;
+align-items: center;
+text-align: center;
+padding: 0.8rem;
+color: var(--text-color);
+font-size: 1.1rem;
+}
+
+nav a:hover, nav a:active {
+background-color: var(--nav-hover);
+border-radius: 12px;
+}
+
+.mobile-only-cta {
+display: flex;
+justify-content: center;
+align-items: center;
+width: 100%;
+margin-top: 1rem;
+}
+
+.mobile-only-cta .btn {
+width: 100%; 
+max-width: 250px; 
+}
+}
+
+@media (max-width: 768px) {
+.cards-grid {
+grid-template-columns: 1fr;
+}
+.card:last-child {
+grid-column: auto;
+width: 100%;
+}
+.feature-list {
+grid-template-columns: 1fr;
+}
+.hero-visual img {
+max-width: 85%;
+}
+
+.split-container {
+flex-direction: column !important; 
+text-align: center;
+gap: 2.5rem;
+}
+.split-visual {
+aspect-ratio: 1/1; 
+}
+.carousel-btn {
+width: 36px;
+height: 36px;
+}
+
+.micro-banner {
+bottom: 1rem;
+left: 1rem;
+right: 1rem;
+width: auto;
+}
+}
+</style>
+</head>
+<body>
+
+<header id="main-header">
+<div class="logo" onclick="showMain()">
+<img src="https://ai-monitor.madebyshu.net/static/images/Background.svg" alt="Logo AI Monitor">
+AI Monitor
+</div>
+
+<nav id="main-nav">
+<ul>
+<li><a href="#dati">Metriche</a></li>
+<li><a href="#progetto">Il Progetto</a></li>
+<li><a href="#soluzioni">Soluzioni</a></li>
+<li><a href="#risorse">Risorse</a></li>
+<li><a href="#contatti">Contatti</a></li>
+<li class="mobile-only-cta"><a href="#download" class="btn btn-premium">Scarica Ora</a></li>
+</ul>
+</nav>
+
+<div class="header-controls">
+<button id="theme-toggle" class="theme-btn" aria-label="Cambia Tema"></button>
+<a href="#download" class="btn btn-premium header-cta desktop-only">Scarica Ora</a>
+<button id="mobile-menu-btn" class="hamburger" aria-label="Menu Mobile">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<line class="line-top" x1="3" y1="6" x2="21" y2="6"></line>
+<line class="line-mid" x1="3" y1="12" x2="21" y2="12"></line>
+<line class="line-bot" x1="3" y1="18" x2="21" y2="18"></line>
+</svg>
+</button>
+</div>
+</header>
+
+<div id="main-content">
+<!-- SEZIONE 1 (HERO) -->
+<div class="hero-wrapper" id="hero-section">
+<section class="hero-screen" style="justify-content: center; flex-direction: column;">
+<div style="width: 100%; max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; align-items: center; padding-top: 20px; transform: translateY(-2vh);">
+<!-- Immagine ingrandita e con filtro estetico esaltato, senza sfocatura ai bordi -->
+<img src="https://tomc.odoo.com/web/image/468-126a6090/image%20%281%29.webp" alt="Immagine di copertina" style="width: 100%; max-width: 900px; max-height: 65vh; object-fit: contain; border: none; border-radius: 0; box-shadow: none; outline: none; filter: contrast(1.15) brightness(1.10) saturate(1.25); image-rendering: -webkit-optimize-contrast; transform: translateZ(0);">
+</div>
+</section>
+</div>
+
+<main>
+<!-- NUOVA SEZIONE INTRO -->
+<section class="intro-outro-section">
+<img src="https://ai-monitor.madebyshu.net/static/images/Background.svg" alt="Logo Icona">
+<h3>Il nostro approccio alla Sostenibilità IA</h3>
+<p>Prima di analizzare i dati, crediamo fermamente che la trasparenza debba essere al centro dell'innovazione tecnologica. Abbiamo costruito questa piattaforma per rendere visibile l'impatto invisibile degli algoritmi.</p>
+</section>
+
+<!-- SEZIONE 2 (METRICHE) -->
+<section class="cards-section" id="dati">
+<div class="cards-section-header">
+<h2>Esplora le metriche</h2>
+<p>Analizza l'impatto e la struttura dei sistemi cognitivi moderni.</p>
+</div>
+
+<div class="cards-grid">
+<div class="card" id="card-co2">
+<img src="https://ai-monitor.madebyshu.net/static/images/co2.svg" alt="Emissioni CO2" class="card-img">
+<div class="card-content">
+<h3>Emissioni di CO2</h3>
+<p>Scopri e monitora le emissioni di anidride carbonica generate dall'addestramento e dall'uso intensivo dei grandi modelli.</p>
+<button class="btn" onclick="showDetail('co2')">Approfondisci</button>
+</div>
+</div>
+
+<div class="card" id="card-energy">
+<img src="https://ai-monitor.madebyshu.net/static/images/energy.svg" alt="Consumo Energetico" class="card-img">
+<div class="card-content">
+<h3>Consumo Energetico</h3>
+<p>Analizza l'impatto energetico dei data center e quanto pesa la potenza di calcolo richiesta dall'ecosistema.</p>
+<button class="btn" onclick="showDetail('energy')">Approfondisci</button>
+</div>
+</div>
+
+<div class="card" id="card-water">
+<img src="https://ai-monitor.madebyshu.net/static/images/water.svg" alt="Impronta Idrica" class="card-img">
+<div class="card-content">
+<h3>Impronta Idrica</h3>
+<p>Calcola e valuta il consumo di acqua dolce necessario ai sistemi di raffreddamento dei server IA.</p>
+<button class="btn" onclick="showDetail('water')">Approfondisci</button>
+</div>
+</div>
+</div>
+</section>
+
+<!-- NUOVO CAROSELLO 1 (Testo Sx, Immagini Dx) -->
+<section class="split-carousel-section" id="soluzioni">
+<div class="split-container">
+<!-- Testo a Sinistra -->
+<div class="split-content">
+<h2>Analisi in tempo reale<br>sul tuo cruscotto</h2>
+<p>Ottieni un controllo completo e metriche azionabili sui consumi dei tuoi modelli preferiti, direttamente integrato nel tuo workflow quotidiano.</p>
+</div>
+<!-- Immagini a Destra -->
+<div class="split-visual" id="carousel-1">
+<div class="carousel-track">
+<div class="carousel-slide active"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200" alt="Dashboard 1"></div>
+<div class="carousel-slide"><img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=1200" alt="Dashboard 2"></div>
+<div class="carousel-slide"><img src="https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?auto=format&fit=crop&q=80&w=1200" alt="Dashboard 3"></div>
+<div class="carousel-slide"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200" alt="Dashboard 4"></div>
+<div class="carousel-slide"><img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=1200" alt="Dashboard 5"></div>
+</div>
+<button class="carousel-btn prev" aria-label="Precedente">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+</button>
+<button class="carousel-btn next" aria-label="Successivo">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</button>
+<div class="carousel-dots"></div>
+</div>
+</div>
+</section>
+
+<!-- SEZIONE PROGETTO ORIGINALE -->
+<section class="project-section" id="progetto">
+<div class="project-container">
+<div class="project-header-row">
+<div class="project-hero-image">
+<img src="https://images.pexels.com/photos/3183150/pexels-photo-3183150.jpeg" alt="Sviluppo dell'Estensione AI Monitor">
+</div>
+<div class="project-content">
+<h2>L'Estensione AI Monitor</h2>
+<p>Il nostro progetto si concretizza in un'<strong>estensione per browser</strong> innovativa. Mentre chatti con i tuoi modelli di IA preferiti, l'estensione calcola in tempo reale l'impatto ambientale delle tue interazioni.</p>
+</div>
+</div>
+
+<div class="feature-list">
+<div class="feature-item">
+<div class="feature-item-content">
+<h4>Token Consumati</h4>
+<p>Traccia in tempo reale la quantità di dati elaborati, tenendo conto sia dell'input che dell'output generato.</p>
+</div>
+<img src="https://images.pexels.com/photos/5473337/pexels-photo-5473337.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Token" class="feature-item-image">
+</div>
+
+<div class="feature-item">
+<div class="feature-item-content">
+<h4>Emissioni di CO2</h4>
+<p>Stima l'impronta di carbonio istantanea, calcolando i grammi di CO2 generati per ogni tua conversazione.</p>
+</div>
+<img src="https://images.pexels.com/photos/2565400/pexels-photo-2565400.jpeg?auto=compress&cs=tinysrgb&w=600" alt="CO2" class="feature-item-image">
+</div>
+
+<div class="feature-item">
+<div class="feature-item-content">
+<h4>Acqua Utilizzata</h4>
+<p>Monitora le frazioni di litro d'acqua necessarie per dissipare il calore dei server durante l'interrogazione.</p>
+</div>
+<img src="https://images.pexels.com/photos/40784/drops-of-water-water-nature-liquid-40784.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Acqua" class="feature-item-image">
+</div>
+
+<div class="feature-item">
+<div class="feature-item-content">
+<h4>Consumo di Energia</h4>
+<p>Misura l'elettricità (in kWh) richiesta dall'infrastruttura per elaborare la tua singola richiesta.</p>
+</div>
+<img src="https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Energia" class="feature-item-image">
+</div>
+</div>
+
+<div class="download-cta" id="download">
+<p>Curioso di vedere queste metriche in azione? Prova l'estensione gratuitamente nel tuo browser.</p>
+<button class="btn btn-premium">Scarica Ora</button>
+</div>
+</div>
+</section>
+
+<!-- NUOVO CAROSELLO 2 (Immagini Sx, Testo Dx) -->
+<section class="split-carousel-section" id="risorse">
+<div class="split-container" style="flex-direction: row-reverse;">
+<!-- Testo a Destra -->
+<div class="split-content">
+<h2>L'invisibile reso<br>finalmente tangibile</h2>
+<p>Ogni singola query processata lascia un segno. Attraverso grafiche chiare e immediate, traduciamo calcoli complessi in dati facili da interpretare, permettendoti di comprendere a colpo d'occhio il peso reale del tuo impiego dell'intelligenza artificiale giorno dopo giorno.</p>
+</div>
+<!-- Immagini a Sinistra (4 slide) -->
+<div class="split-visual" id="carousel-2">
+<div class="carousel-track">
+<div class="carousel-slide active"><img src="https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&q=80&w=1200" alt="UI Element 1"></div>
+<div class="carousel-slide"><img src="https://images.pexels.com/photos/7887859/pexels-photo-7887859.jpeg" alt="UI Element 2"></div>
+<div class="carousel-slide"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1200" alt="UI Element 3"></div>
+<div class="carousel-slide"><img src="https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?auto=format&fit=crop&q=80&w=1200" alt="UI Element 4"></div>
+</div>
+<button class="carousel-btn prev" aria-label="Precedente">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+</button>
+<button class="carousel-btn next" aria-label="Successivo">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</button>
+<div class="carousel-dots"></div>
+</div>
+</div>
+</section>
+
+<!-- NUOVA SEZIONE OUTRO -->
+<section class="intro-outro-section">
+<img src="https://ai-monitor.madebyshu.net/static/images/Background.svg" alt="Logo Icona">
+<h3>Unisciti al Cambiamento</h3>
+<p>Misurare l'impatto è solo il primo passo verso un'Intelligenza Artificiale etica e sostenibile. Supportando progetti come il nostro, contribuisci a costruire un ecosistema tecnologico più consapevole del proprio ecosistema naturale.</p>
+</section>
+
+</main>
+</div>
+
+<!-- VISTA DETTAGLIO (Nasconde Main) -->
+<div id="detail-view">
+<div class="back-link" onclick="showMain(true)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+Torna alla Home
+</div>
+<div id="detail-content"></div>
+</div>
+
+<!-- MICRO-BANNER EXTENSION -->
+<div id="micro-banner" class="micro-banner">
+<button id="close-banner" class="close-banner" aria-label="Chiudi">&times;</button>
+<div class="banner-content">
+<p id="banner-text-1" class="banner-text">Vedi le metriche in azione</p>
+<p id="banner-text-2" class="banner-text">Prova l'estensione gratuita.</p>
+<button class="btn btn-premium">Scarica Ora</button>
+</div>
+</div>
+
+<footer id="contatti">
+<p>&copy; 2026 AI Monitor. Progetto di analisi strutturale e sensibilizzazione tecnologica.</p>
+<p><small>Design leggero e ottimizzato per ridurre l'impronta carbonica.</small></p>
+</footer>
+
+<script>
+// =========================================
+// GESTIONE HEADER DINAMICO (Intersection Observer)
+// =========================================
+document.addEventListener('DOMContentLoaded', () => {
+const header = document.getElementById('main-header');
+const heroSection = document.getElementById('hero-section');
+
+const headerObserver = new IntersectionObserver((entries) => {
+entries.forEach(entry => {
+if (!entry.isIntersecting) {
+header.classList.add('is-visible');
+} else {
+header.classList.remove('is-visible');
+}
+});
+}, {
+threshold: 0.1 
+});
+
+if (heroSection && header) {
+headerObserver.observe(heroSection);
+}
+});
+
+// =========================================
+// LOGICA COMPONENTI CAROSELLO
+// =========================================
+function initCarousel(carouselId) {
+const container = document.getElementById(carouselId);
+if (!container) return;
+
+const slides = container.querySelectorAll('.carousel-slide');
+const prevBtn = container.querySelector('.carousel-btn.prev');
+const nextBtn = container.querySelector('.carousel-btn.next');
+const dotsContainer = container.querySelector('.carousel-dots');
+let currentIdx = 0;
+
+slides.forEach((_, i) => {
+const dot = document.createElement('div');
+dot.classList.add('carousel-dot');
+if (i === 0) dot.classList.add('active');
+dot.addEventListener('click', () => goToSlide(i));
+dotsContainer.appendChild(dot);
+});
+const dots = dotsContainer.querySelectorAll('.carousel-dot');
+
+function goToSlide(idx) {
+slides.forEach(s => s.classList.remove('active'));
+dots.forEach(d => d.classList.remove('active'));
+currentIdx = idx;
+slides[currentIdx].classList.add('active');
+dots[currentIdx].classList.add('active');
+}
+
+nextBtn.addEventListener('click', () => {
+let nextIdx = (currentIdx + 1) % slides.length;
+goToSlide(nextIdx);
+});
+
+prevBtn.addEventListener('click', () => {
+let prevIdx = (currentIdx - 1 + slides.length) % slides.length;
+goToSlide(prevIdx);
+});
+
+let autoplayInterval = setInterval(() => {
+nextBtn.click();
+}, 6000);
+
+container.addEventListener('mouseenter', () => clearInterval(autoplayInterval));
+container.addEventListener('mouseleave', () => {
+autoplayInterval = setInterval(() => { nextBtn.click(); }, 6000);
+});
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+initCarousel('carousel-1');
+initCarousel('carousel-2');
+});
+
+
+// =========================================
+// VISTA DETTAGLIO CARDS
+// =========================================
+let lastOpenedCard = null;
+
+const detailsData = {
+co2: {
+title: "L'Impatto dell'IA sulle Emissioni di CO2",
+img: "https://ai-monitor.madebyshu.net/static/images/co2.svg",
+content: `<div class="detail-body"><p>L'addestramento di modelli su larga scala richiede una potenza immensa, che si traduce in una significativa impronta di carbonio.</p><h3>Perché l'IA genera CO2?</h3><ul><li><strong>Training Intensivo:</strong> Addestrare un singolo modello può emettere tanta CO2 quanto cinque auto nel corso della loro vita.</li><li><strong>Ciclo di Vita dell'Hardware:</strong> La produzione di GPU richiede processi industriali ad alta intensità energetica.</li></ul><img src="https://images.pexels.com/photos/9951823/pexels-photo-9951823.jpeg" alt="CO2" class="content-img"></div>`
+},
+energy: {
+title: "Consumo Energetico e IA",
+img: "https://ai-monitor.madebyshu.net/static/images/energy.svg",
+content: `<div class="detail-body"><p>I Data Center sono tra i consumatori di elettricità più voraci al mondo.</p><h3>Le sfide energetiche</h3><ul><li><strong>Operatività 24/7:</strong> I server restano accesi costantemente.</li><li><strong>Pressione sulla Rete:</strong> L'aumento della domanda può rallentare la transizione rinnovabile.</li></ul><img src="https://images.pexels.com/photos/1591448/pexels-photo-1591448.png" alt="Server" class="content-img"></div>`
+},
+water: {
+title: "L'Impronta Idrica dell'Era Digitale",
+img: "https://ai-monitor.madebyshu.net/static/images/water.svg",
+content: `<div class="detail-body"><p>Il consumo di acqua è critico per raffreddare i server IA.</p><h3>Il legame tra acqua e IA</h3><ul><li><strong>Raffreddamento:</strong> Si usano sistemi di evaporazione che consumano miliardi di litri.</li><li><strong>Stress Idrico:</strong> I data center spesso sorgono in aree soggette a siccità.</li></ul><img src="https://images.pexels.com/photos/11489544/pexels-photo-11489544.jpeg" alt="Acqua" class="content-img"></div>`
+}
+};
+
+function showDetail(type) {
+lastOpenedCard = type;
+const data = detailsData[type];
+document.getElementById('detail-content').innerHTML = `<div class="detail-header"><img src="${data.img}" class="detail-image"><h2>${data.title}</h2></div>${data.content}`;
+window.scrollTo(0, 0);
+document.getElementById('main-content').style.display = 'none';
+document.getElementById('detail-view').style.display = 'block';
+
+const header = document.getElementById('main-header');
+if(header) header.classList.add('is-visible');
+}
+
+function showMain(scrollToCards = false) {
+document.getElementById('main-content').style.display = 'block';
+document.getElementById('detail-view').style.display = 'none';
+
+if (scrollToCards && lastOpenedCard) {
+const target = document.getElementById('card-' + lastOpenedCard);
+window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' });
+} else {
+window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+}
+
+
+// =========================================
+// FUNZIONI UI DI BASE
+// =========================================
+document.addEventListener('DOMContentLoaded', () => {
+const themeToggleBtn = document.getElementById('theme-toggle');
+const htmlElement = document.documentElement;
+const sunIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+const moonIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+
+const setInitialTheme = () => {
+const saved = localStorage.getItem('site-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+htmlElement.setAttribute('data-theme', saved);
+themeToggleBtn.innerHTML = saved === 'dark' ? sunIcon : moonIcon;
+};
+setInitialTheme();
+
+themeToggleBtn.addEventListener('click', () => {
+const isDark = htmlElement.getAttribute('data-theme') === 'dark';
+const next = isDark ? 'light' : 'dark';
+htmlElement.setAttribute('data-theme', next);
+localStorage.setItem('site-theme', next);
+themeToggleBtn.innerHTML = next === 'dark' ? sunIcon : moonIcon;
+});
+
+const mobileBtn = document.getElementById('mobile-menu-btn');
+const nav = document.getElementById('main-nav');
+
+nav.querySelectorAll('a').forEach(link => {
+link.addEventListener('click', () => {
+if (window.innerWidth <= 1150) {
+nav.classList.remove('active');
+mobileBtn.classList.remove('open');
+}
+});
+});
+
+mobileBtn.addEventListener('click', () => {
+nav.classList.toggle('active');
+mobileBtn.classList.toggle('open');
+});
+
+// =========================================
+// LOGICA MICRO-BANNER
+// =========================================
+const banner = document.getElementById('micro-banner');
+const closeBannerBtn = document.getElementById('close-banner');
+const targetSection = document.getElementById('dati'); 
+
+if (!localStorage.getItem('ai-monitor-banner-closed')) {
+const observer = new IntersectionObserver((entries) => {
+entries.forEach(entry => {
+if (entry.isIntersecting) {
+banner.classList.add('visible');
+observer.disconnect();
+}
+});
+}, { threshold: 0.2 });
+
+if (targetSection) observer.observe(targetSection);
+
+closeBannerBtn.addEventListener('click', () => {
+banner.classList.remove('visible');
+localStorage.setItem('ai-monitor-banner-closed', 'true');
+setTimeout(() => { banner.style.display = 'none'; }, 600);
+});
+}
+});
+</script>
+</body>
+</html>
